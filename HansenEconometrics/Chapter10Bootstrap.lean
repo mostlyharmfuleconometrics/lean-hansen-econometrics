@@ -1,7 +1,7 @@
 import HansenEconometrics.Chapter10Bootstrap.FiniteReplication
 import HansenEconometrics.Chapter10Bootstrap.HigherOrder
-import HansenEconometrics.Chapter10Bootstrap.ProbabilityAlgebra
-import HansenEconometrics.Chapter10Bootstrap.Slutsky
+import HansenEconometrics.Chapter10Bootstrap.PairsRegressionCoefficient
+import HansenEconometrics.Chapter10Bootstrap.PairsRegressionCovariance
 
 /-!
 # Chapter 10 — Resampling Methods
@@ -23,6 +23,11 @@ The development is split by proof layer and textbook topic:
 * `ProbabilityAlgebra` and `Slutsky`: products, sums, exceptional events and
   the scaled fluctuation of a resampled mean for convergence in bootstrap
   probability, and Slutsky's theorem for convergence in bootstrap distribution.
+* `PairsRegressionMoments`, `PairsRegressionCoefficient` and
+  `PairsRegressionCovariance`: the ordinary pairs bootstrap for least squares
+  under iid moment conditions, with the central limit theorem for the refitted
+  coefficient and consistency of the HC0 and HC1 covariance estimators computed
+  inside each resample.
 * `FiniteReplication`: finite simulation variance/covariance estimators and
   their consistency transfers.
 * `Quantiles`, `Percentile`, and `PercentileT`: lower-quantile convergence,

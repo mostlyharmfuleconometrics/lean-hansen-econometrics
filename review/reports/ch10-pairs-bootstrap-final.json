@@ -1,0 +1,30 @@
+[
+  {
+    "id": "cbb078e495022514ec365c498f91c782ea577f7c",
+    "file": "HansenEconometrics/Chapter10Bootstrap/PairsRegressionCoefficient.lean",
+    "line": 129,
+    "decl": "chapter10_indexed_bootstrap_regression_linearizedScore_gaussian_finSucc_resampleMean_of_scoreCLTConditions",
+    "dimension": "hygiene",
+    "severity": "nit",
+    "rule": "AGENTS.md PR gate: \"Keep theorem names citeable; use namespaces and local names to avoid very long identifiers.\"",
+    "claim": "This public theorem name is 106 characters. It cannot share a line with `theorem`, and its declaration and its one call site exceed 100 columns and need a long-line linter exemption. It is the longest of several such names in the file.",
+    "evidence": "The name is the existing `chapter10_indexed_bootstrap_regression_linearizedScore_gaussian_finSucc_resampleMean` (Regression.lean) with the suffix `_of_scoreCLTConditions`; the new theorem is that theorem without its positive definiteness hypothesis, and its docstring cites the existing name. The committed library has 400 public names of 100 or more characters, 157 of them beginning with `chapter10_`.",
+    "suggested_fix": "Rename in-file to a statistic-first name, for example `regressionLinearizedScoreFinSucc_tendstoInBootstrapWeakDistribution_gaussian`, and the score theorem to match. Alternatively keep the scheme and record it as an exception to the citeable-names item in the pull request description.",
+    "mechanical": false,
+    "confidence": "medium"
+  },
+  {
+    "id": "4d77b01207af9fd77db5b9fb329ffbb2e1a3e033",
+    "file": "HansenEconometrics/Chapter10Bootstrap/PairsRegressionCovariance.lean",
+    "line": 150,
+    "decl": "chapter10_indexed_bootstrap_olsHetCovHC1Star_finSucc_of_iidRobustFeasibleHCMomentConditions",
+    "dimension": "hygiene",
+    "severity": "nit",
+    "rule": "AGENTS.md PR gate: \"Keep theorem names citeable; use namespaces and local names to avoid very long identifiers.\"",
+    "claim": "This public theorem name is 91 characters, and its HC0 sibling is 88. The file's module docstring abbreviates both instead of citing them.",
+    "evidence": "The two names are the headline names `chapter10_indexed_bootstrap_olsHetCovHC1Star_finSucc_of_iidAssumption72` and `chapter10_indexed_bootstrap_olsHetCovStar_finSucc_of_iidAssumption72` with the condition-package suffix `_of_iidRobustFeasibleHCMomentConditions`. Chapter 7 uses that suffix, and Regression.lean uses `_of_robustFeasibleHCMomentConditions` in the same way. The sibling `chapter10_indexed_bootstrap_regression_beta_gaussian_finSucc_of_iidRobustFeasibleHCMomentConditions` in PairsRegressionCoefficient.lean (99 characters) uses the same scheme.",
+    "suggested_fix": "Shorten the general forms, for example to `regressionBootstrap_olsHetCovStar_tendstoInBootstrapProbability` and `regressionBootstrap_olsHetCovHC1Star_tendstoInBootstrapProbability`, together with the sibling in PairsRegressionCoefficient.lean. Alternatively keep the names and list them as a PR-gate exception.",
+    "mechanical": false,
+    "confidence": "medium"
+  }
+]
