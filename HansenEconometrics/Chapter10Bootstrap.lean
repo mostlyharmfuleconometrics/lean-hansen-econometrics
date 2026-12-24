@@ -1,5 +1,7 @@
 import HansenEconometrics.Chapter10Bootstrap.FiniteReplication
 import HansenEconometrics.Chapter10Bootstrap.HigherOrder
+import HansenEconometrics.Chapter10Bootstrap.ProbabilityAlgebra
+import HansenEconometrics.Chapter10Bootstrap.Slutsky
 
 /-!
 # Chapter 10 — Resampling Methods
@@ -18,6 +20,9 @@ The development is split by proof layer and textbook topic:
   and smooth-function consistency routes.
 * `Studentization` and `Regression`: studentized statistics and finite OLS
   bootstrap regression wrappers.
+* `ProbabilityAlgebra` and `Slutsky`: products, sums, exceptional events and
+  the scaled fluctuation of a resampled mean for convergence in bootstrap
+  probability, and Slutsky's theorem for convergence in bootstrap distribution.
 * `FiniteReplication`: finite simulation variance/covariance estimators and
   their consistency transfers.
 * `Quantiles`, `Percentile`, and `PercentileT`: lower-quantile convergence,
