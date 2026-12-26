@@ -1,14 +1,16 @@
 import HansenEconometrics.Chapter10Bootstrap.WeakDistribution
+import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Topology.GDelta.MetrizableSpace
 import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.UrysohnsBounded
 
 /-!
-# Chapter 10 — Slutsky's theorem for convergence in bootstrap distribution
+# Chapter 10 — Slutsky's theorem and the delta method for the bootstrap
 
-Reusable helpers for the indexed bootstrap weak-convergence layer. They are not
-numbered results of the textbook.
+Reusable results for the indexed bootstrap weak-convergence layer. The first
+two are not numbered results of the textbook; the third is Hansen Theorem 10.6.
 
 Let `Zstar n` be a bootstrap statistic whose bootstrap law converges weakly in
 probability to the law of `Z`, and let `Sstar n` be a second bootstrap
@@ -22,6 +24,16 @@ statistic that converges in bootstrap probability to a constant `c`.
   bootstrap laws of `Zstar n` are tight in probability: for every `η > 0`
   there is a compact set outside which the bootstrap mass is at most `η` plus
   a term that vanishes in probability. That step is kept as a private lemma.
+* `TendstoInBootstrapWeakDistributionIndexed.tendstoInBootstrapProbabilityIndexed_const`:
+  convergence in bootstrap distribution to a constant is convergence in
+  bootstrap probability.
+* `chapter10_indexed_bootstrap_delta_method_of_hasStrictFDerivAt`: the
+  bootstrap delta method. If `That n` is consistent for `θ`, the bootstrap law
+  of `a n • (Tstar n - That n)` converges weakly in probability to the law of
+  `Z` with `a n → ∞`, and `g` is strictly differentiable at `θ` with derivative
+  `g'` (continuous differentiability at `θ` is enough), then the bootstrap law
+  of `a n • (g (Tstar n) - g (That n))` converges weakly in probability to the
+  law of `g' Z`. It is two applications of Slutsky's theorem.
 
 `TendstoInBootstrapWeakDistributionIndexed.of_bootstrap_dist_tendsto_zero_tight`
 and `chapter10_indexed_bootstrap_weakDistribution_prod_const_of_probability_tight`
@@ -251,5 +263,116 @@ theorem tendstoInBootstrapWeakDistributionIndexed_comp_prodMk_const
   linarith
 
 end Slutsky
+
+section ConstantLimit
+
+variable [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+  {Zstar : ∀ n, Ω → Ωboot n → E} {c : E}
+
+/-- **Convergence in bootstrap distribution to a constant is convergence in
+bootstrap probability.** -/
+theorem TendstoInBootstrapWeakDistributionIndexed.tendstoInBootstrapProbabilityIndexed_const
+    (hZ : TendstoInBootstrapWeakDistributionIndexed μ Pstar Zstar ν fun _ => c)
+    (hPstar : ∀ n ω, IsProbabilityMeasure (Pstar n ω))
+    (hZstar : ∀ n ω, Measurable (Zstar n ω)) :
+    TendstoInBootstrapProbabilityIndexed μ Pstar Zstar fun _ => c := by
+  intro ε hε
+  -- A test function with values in `[0, 1]` that is `0` at `c` and `1` at
+  -- distance `ε` or more from `c`.
+  obtain ⟨b, hb0, hb1, hb01⟩ := exists_bounded_zero_one_of_closed
+    (s := Metric.closedBall c (ε / 2)) (t := (Metric.ball c ε)ᶜ) Metric.isClosed_closedBall
+    Metric.isOpen_ball.isClosed_compl
+    (Set.disjoint_left.2 fun _ hz hz' =>
+      hz' (Metric.closedBall_subset_ball (half_lt_self hε) hz))
+  have hbc : b c = 0 := hb0 (Metric.mem_closedBall_self (half_pos hε).le)
+  have hlim : TendstoInMeasure μ
+      (fun n ω => bootstrapBoundedContinuousIntegralIndexed Pstar Zstar b n ω) atTop
+      fun _ => 0 := by
+    simpa [hbc] using hZ b
+  -- Its bootstrap integral bounds the tail probability and vanishes in probability.
+  refine tendstoInMeasure_zero_of_nonneg_le (fun _ _ => measureReal_nonneg) (fun n ω => ?_) hlim
+  haveI := hPstar n ω
+  exact measureReal_le_integral ((b.integrable _).comp_measurable (hZstar n ω))
+    (fun ωs hωs => (hb1 (Set.mem_compl fun hball => (Metric.mem_ball.1 hball).not_ge hωs)).ge)
+    fun ωs => (hb01 _).1
+
+end ConstantLimit
+
+section DeltaMethod
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E] [MeasurableSpace E]
+  [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [SecondCountableTopology F]
+  [MeasurableSpace F] [BorelSpace F] [IsProbabilityMeasure ν]
+  {g : E → F} {g' : E →L[ℝ] F} {θ : E} {a : ℕ → ℝ}
+  {That : ℕ → Ω → E} {Tstar : ∀ n, Ω → Ωboot n → E} {Z : Ωlim → E}
+
+/-- **Bootstrap delta method** (Hansen Theorem 10.6). Let the estimator
+`That n` converge in probability to `θ`, let the bootstrap law of
+`a n • (Tstar n - That n)` converge weakly in probability to the law of `Z`,
+with `a n → ∞`, and let `g` be strictly differentiable at `θ` with derivative
+`g'`. Then the bootstrap law of `a n • (g (Tstar n) - g (That n))` converges
+weakly in probability to the law of `g' Z`.
+
+A function that is continuously differentiable at `θ` is strictly
+differentiable there (`hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt`), so
+this covers Hansen's hypothesis. Strict differentiability is what the proof
+uses: the linear approximation
+`g x - g y = g' (x - y) + o(‖x - y‖)` holds for `x` and `y` both near `θ`, and
+here `x = Tstar n` and `y = That n`, neither of which is `θ`.
+
+`ha0` says that the scale is positive, as `√n` is. `hPstar`, `hTstar`,
+`hgTstar` and `hZm` are regularity conditions. -/
+theorem chapter10_indexed_bootstrap_delta_method_of_hasStrictFDerivAt
+    (hg : HasStrictFDerivAt g g' θ) (ha : Tendsto a atTop atTop) (ha0 : ∀ n, 0 < a n)
+    (hθ : TendstoInMeasure μ That atTop fun _ => θ)
+    (hZ : TendstoInBootstrapWeakDistributionIndexed μ Pstar
+      (fun n ω ωs => a n • (Tstar n ω ωs - That n ω)) ν Z)
+    (hPstar : ∀ n ω, IsProbabilityMeasure (Pstar n ω))
+    (hTstar : ∀ n ω, Measurable (Tstar n ω))
+    (hgTstar : ∀ n ω, Measurable fun ωs => g (Tstar n ω ωs)) (hZm : AEMeasurable Z ν) :
+    TendstoInBootstrapWeakDistributionIndexed μ Pstar
+      (fun n ω ωs => a n • (g (Tstar n ω ωs) - g (That n ω))) ν fun ωl => g' (Z ωl) := by
+  have hZstar : ∀ n ω, Measurable fun ωs => a n • (Tstar n ω ωs - That n ω) := fun n ω =>
+    ((continuous_id.sub continuous_const).const_smul (a n)).measurable.comp (hTstar n ω)
+  -- The resampled estimator is consistent: `Tstar - That` is the scaled
+  -- statistic divided by `a n`, which diverges.
+  have hθ' := tendstoInBootstrapProbabilityIndexed_of_tendstoInMeasure (Pstar := Pstar) hPstar hθ
+  have hsmul : Continuous fun p : E × ℝ => p.2 • p.1 := by fun_prop
+  have hθstar : TendstoInBootstrapProbabilityIndexed μ Pstar Tstar fun _ => θ := by
+    have hd := ((tendstoInBootstrapWeakDistributionIndexed_comp_prodMk_const hZ
+      (tendstoInBootstrapProbabilityIndexed_of_tendstoInMeasure (Pstar := Pstar) hPstar
+        (tendstoInMeasure_const_of_tendsto (μ := μ) (tendsto_inv_atTop_zero.comp ha)))
+      hPstar hZstar (fun _ _ => measurable_const) hZm hsmul.measurable
+      fun _ => hsmul.continuousAt).congr
+        (fun n ω ωs => inv_smul_smul₀ (ha0 n).ne' (Tstar n ω ωs - That n ω))
+        fun _ => zero_smul ℝ _).tendstoInBootstrapProbabilityIndexed_const hPstar
+      fun n ω => (hTstar n ω).sub_const _
+    exact (hd.add hPstar hθ').congr (fun _ _ _ => sub_add_cancel _ _) fun _ => zero_add θ
+  -- The error of the linear approximation, relative to `‖x - y‖`. It vanishes
+  -- as `x` and `y` approach `θ`.
+  let ρ : E × E → F := fun p => ‖p.1 - p.2‖⁻¹ • (g p.1 - g p.2 - g' (p.1 - p.2))
+  have hρ0 : ρ (θ, θ) = 0 := by simp [ρ]
+  have hρ : ContinuousAt ρ (θ, θ) := by
+    rw [ContinuousAt, hρ0]
+    exact hg.isLittleO.norm_right.tendsto_inv_smul_nhds_zero
+  have hS := (hθstar.prodMk hPstar hθ').continuousAt_const_comp hPstar hρ
+  rw [hρ0] at hS
+  -- Slutsky: the statistic is `g' z + ‖z‖ • s` at the scaled statistic `z` and
+  -- the relative error `s`, which converges to zero.
+  have hG : Continuous fun p : E × F => g' p.1 + ‖p.1‖ • p.2 := by fun_prop
+  refine (tendstoInBootstrapWeakDistributionIndexed_comp_prodMk_const hZ hS hPstar hZstar
+    (fun n ω => ?_) hZm hG.measurable fun _ => hG.continuousAt).congr (fun n ω ωs => ?_)
+    fun _ => by simp
+  · have hd : Measurable fun ωs => Tstar n ω ωs - That n ω := (hTstar n ω).sub_const _
+    exact hd.norm.inv.smul
+      (((hgTstar n ω).sub_const (g (That n ω))).sub (g'.continuous.measurable.comp hd))
+  · simp only [ρ, norm_smul, Real.norm_of_nonneg (ha0 n).le, map_smul]
+    by_cases h0 : ‖Tstar n ω ωs - That n ω‖ = 0
+    · simp [sub_eq_zero.1 (norm_eq_zero.1 h0)]
+    · rw [smul_smul, mul_assoc, mul_inv_cancel₀ h0, mul_one, ← smul_add]
+      congr 1
+      abel
+
+end DeltaMethod
 
 end HansenEconometrics
